@@ -1,0 +1,9 @@
+Greptime TypeScript
+An independent TypeScript implementation of selected GreptimeDB interfaces.
+
+GreptimeDB and the Greptime protocol are projects of GreptimeTeam.
+The gRPC wire mappings follow the Apache-2.0 Greptime protocol definitions.
+https://github.com/GreptimeTeam/greptime-proto
+
+OpenTelemetry protocol wire mappings follow the Apache-2.0 OpenTelemetry specifications.
+https://github.com/open-telemetry/opentelemetry-proto

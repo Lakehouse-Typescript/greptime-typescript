@@ -1,0 +1,80 @@
+{
+  "name": "greptime-typescript",
+  "version": "0.1.0",
+  "description": "Embedded time-series SQL and local observability server for Node.js with GreptimeDB-compatible interfaces.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "keywords": [
+    "greptimedb",
+    "time-series",
+    "sql",
+    "promql",
+    "influxdb",
+    "typescript",
+    "observability"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    },
+    "./errors": {
+      "types": "./dist/error-catalog.d.ts",
+      "import": "./dist/error-catalog.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "greptime-ts": "./dist/cli.js",
+    "greptime-typescript": "./dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "examples",
+    "README.md",
+    "FEATURES.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "test:reference": "npm run build && node scripts/reference.mjs",
+    "test:package": "npm run build && node scripts/package.mjs",
+    "format": "prettier --write src test examples scripts",
+    "format:check": "prettier --check src test examples scripts",
+    "check": "npm run format:check && npm run typecheck && npm test && npm run test:package",
+    "start": "node dist/cli.js standalone start",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": ">=1.12",
+    "datafusion-typescript": ">=0.1.0",
+    "mysql-protocol": ">=0.2.0",
+    "postgres-protocol": ">=0.4.0",
+    "prometheus-ts": ">=0.6.0",
+    "protobufjs": ">=7"
+  },
+  "devDependencies": {
+    "@greptime/ingester": ">=0.3.0",
+    "@types/node": ">=22.19",
+    "mysql2": ">=3",
+    "pg": ">=8",
+    "prettier": ">=3",
+    "typescript": ">=5.9"
+  },
+  "prettier": {
+    "singleQuote": true,
+    "printWidth": 110
+  }
+}
