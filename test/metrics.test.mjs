@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Greptime } from 'greptime-typescript';
+import { Greptime } from 'greptime-db';
 
 async function open(t) {
   const db = await Greptime.open({ clock: () => 1700000000123 });

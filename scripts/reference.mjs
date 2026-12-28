@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { randomUUID } from 'node:crypto';
-import { Greptime } from 'greptime-typescript';
-import { startServer } from 'greptime-typescript/server';
+import { Greptime } from 'greptime-db';
+import { startServer } from 'greptime-db/server';
 import {
   encodeRemoteWriteRequests,
   encodeRemoteReadRequest,

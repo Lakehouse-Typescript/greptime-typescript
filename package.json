@@ -1,14 +1,14 @@
 {
-  "name": "greptime-typescript",
+  "name": "greptime-db",
   "version": "0.1.0",
   "description": "Embedded time-series SQL and local observability server for Node.js with GreptimeDB-compatible interfaces.",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Lakehouse-Typescript/greptime-typescript.git"
+    "url": "git+https://github.com/Lakehouse-Typescript/greptime-db.git"
   },
-  "homepage": "https://github.com/Lakehouse-Typescript/greptime-typescript#readme",
+  "homepage": "https://github.com/Lakehouse-Typescript/greptime-db#readme",
   "bugs": {
-    "url": "https://github.com/Lakehouse-Typescript/greptime-typescript/issues"
+    "url": "https://github.com/Lakehouse-Typescript/greptime-db/issues"
   },
   "type": "module",
   "license": "Apache-2.0",
@@ -42,6 +42,7 @@
     "./package.json": "./package.json"
   },
   "bin": {
+    "greptime-db": "./dist/cli.js",
     "greptime-ts": "./dist/cli.js",
     "greptime-typescript": "./dist/cli.js"
   },

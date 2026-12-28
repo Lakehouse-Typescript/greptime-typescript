@@ -4,12 +4,12 @@
 
 This independent implementation targets [GreptimeDB 1.3.3](https://github.com/GreptimeTeam/greptimedb/releases/tag/v1.3.3) for local analytics, development, and integration tests. It uses TypeScript DataFusion for analytical SQL, Prometheus TypeScript for PromQL, and Node's built-in SQLite engine for local storage.
 
-To install the package in another project, run `npm pack` in this checkout and `npm install /path/to/greptime-typescript-0.1.0.tgz` in the consuming project.
+To install the package in another project, run `npm pack` in this checkout and `npm install /path/to/greptime-db-0.1.0.tgz` in the consuming project.
 
 ## Query in process
 
 ```js
-import { Greptime } from 'greptime-typescript';
+import { Greptime } from 'greptime-db';
 
 const db = await Greptime.open();
 try {
@@ -91,8 +91,8 @@ Set a port to `off` to disable a listener or `0` to select an available port. Co
 The programmatic server starts HTTP by default. Add a port for each additional protocol.
 
 ```js
-import { Greptime } from 'greptime-typescript';
-import { startServer } from 'greptime-typescript/server';
+import { Greptime } from 'greptime-db';
+import { startServer } from 'greptime-db/server';
 
 const db = await Greptime.open();
 const server = await startServer(db, { httpPort: 0, grpcPort: 0 });
@@ -104,7 +104,7 @@ try {
 }
 ```
 
-For a single query, run `node dist/cli.js query --data-home ./data -e 'SHOW TABLES'`. The CLI also accepts SQL scripts on standard input.
+For a single query, run `node dist/cli.js query --data-home ./data -e 'SHOW TABLES'`. After installation, use `greptime-db` in place of `node dist/cli.js`. The CLI also accepts SQL scripts on standard input.
 
 ## Development
 

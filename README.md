@@ -1,8 +1,10 @@
-# Greptime TypeScript — Embedded time-series SQL and PromQL
+# greptime-db — Embedded time-series SQL and PromQL
 
 Store metrics, logs and traces in a local Node.js database. Query them in process with SQL or PromQL, or connect clients over HTTP, gRPC, MySQL or PostgreSQL.
 
-Node.js 22.19+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/greptime-typescript/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/greptime-typescript/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE) · [Notice](NOTICE)
+`greptime-db` is an independent TypeScript implementation of selected GreptimeDB interfaces.
+
+Node.js 22.19+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/greptime-db/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/greptime-db/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE) · [Notice](NOTICE)
 
 ## Quick start
 

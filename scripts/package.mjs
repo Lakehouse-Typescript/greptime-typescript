@@ -19,7 +19,7 @@ try {
   assert.ok(pack.files.every((f) => !f.path.startsWith('test/') && !f.path.endsWith('.sqlite')));
   writeFileSync(join(cwd, 'package.json'), JSON.stringify({ private: true, type: 'module' }));
   run('npm', ['install', '--prefer-offline', '--omit=dev', '--no-audit', '--no-fund', './' + pack.filename]);
-  const root = join(cwd, 'node_modules', 'greptime-typescript');
+  const root = join(cwd, 'node_modules', 'greptime-db');
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
   for (const file of [
     'README.md',
@@ -36,8 +36,8 @@ try {
   writeFileSync(
     join(cwd, 'app.ts'),
     [
-      "import {Greptime, type Row} from 'greptime-typescript';",
-      "import {startServer} from 'greptime-typescript/server';",
+      "import {Greptime, type Row} from 'greptime-db';",
+      "import {startServer} from 'greptime-db/server';",
       'const db=await Greptime.open();',
       'const server=await startServer(db,{httpPort:0});',
       "const row: Row = (await db.query('select 1')).rows[0];",
@@ -64,7 +64,7 @@ try {
   run(resolve('node_modules/.bin/tsc'), ['-p', 'tsconfig.json']);
   assert.match(run(process.execPath, [join(root, 'examples', 'embedded.mjs')]), /35/);
   assert.match(run(process.execPath, [join(root, 'examples', 'server.mjs')]), /api/);
-  const cli = join(cwd, 'node_modules', '.bin', 'greptime-ts');
+  const cli = join(cwd, 'node_modules', '.bin', 'greptime-db');
   for (const bin of Object.keys(pkg.bin))
     assert.equal(run(join(cwd, 'node_modules', '.bin', bin), ['--version']), pkg.name + ' ' + pkg.version);
   run(

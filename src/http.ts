@@ -100,7 +100,7 @@ export function httpHandler(db: Greptime, opt: ServerOptions) {
         return send(401, { error: 'Authentication required' });
       }
       if (path === '/status')
-        return send(200, { version: '1.3.3', hostname: hostname(), implementation: 'greptime-typescript' });
+        return send(200, { version: '1.3.3', hostname: hostname(), implementation: 'greptime-db' });
       if (path === '/metrics')
         return send(
           200,

@@ -10,8 +10,8 @@ import {
   encodeRemoteReadRequest,
   decodeRemoteReadResponse,
 } from 'prometheus-ts/remote';
-import { Greptime } from 'greptime-typescript';
-import { startServer } from 'greptime-typescript/server';
+import { Greptime } from 'greptime-db';
+import { startServer } from 'greptime-db/server';
 
 async function setup(t, options = {}) {
   const db = await Greptime.open();
@@ -27,6 +27,7 @@ async function setup(t, options = {}) {
 }
 test('HTTP SQL, CSV, JSON, Arrow and exact integer output share one catalog', async (t) => {
   const { post, get } = await setup(t);
+  assert.equal((await (await get('/status')).json()).implementation, 'greptime-db');
   const write = await post(
     '/v1/sql',
     new URLSearchParams({

@@ -1,4 +1,4 @@
-Greptime TypeScript
+greptime-db
 An independent TypeScript implementation of selected GreptimeDB interfaces.
 
 GreptimeDB and the Greptime protocol are projects of GreptimeTeam.

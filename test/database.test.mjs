@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { Greptime, GreptimeError } from 'greptime-typescript';
+import { Greptime, GreptimeError } from 'greptime-db';
 
 const schema = '(host STRING, ts TIMESTAMP TIME INDEX, cpu DOUBLE, temp INT, PRIMARY KEY(host))';
 async function open(t, opts) {

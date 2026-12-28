@@ -1,4 +1,4 @@
-import { Greptime } from 'greptime-typescript';
+import { Greptime } from 'greptime-db';
 
 const db = await Greptime.open();
 try {

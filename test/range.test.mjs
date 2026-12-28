@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Greptime } from 'greptime-typescript';
+import { Greptime } from 'greptime-db';
 
 test('linear fill stays finite between opposite Float64 extremes', async (t) => {
   const db = await Greptime.open();

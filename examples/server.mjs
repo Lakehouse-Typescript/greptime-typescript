@@ -1,5 +1,5 @@
-import { Greptime } from 'greptime-typescript';
-import { startServer } from 'greptime-typescript/server';
+import { Greptime } from 'greptime-db';
+import { startServer } from 'greptime-db/server';
 
 const db = await Greptime.open();
 try {

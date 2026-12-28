@@ -5,8 +5,8 @@ import { Greptime } from './database.js';
 import { serializeResults } from './output.js';
 
 const help = [
-  'greptime-ts query --sql "SELECT 1" [--data-home DIR] [--db public] [--format table]',
-  'greptime-ts standalone start [--data-home DIR] [--host 127.0.0.1]',
+  'greptime-db query --sql "SELECT 1" [--data-home DIR] [--db public] [--format table]',
+  'greptime-db standalone start [--data-home DIR] [--host 127.0.0.1]',
   '  --http-port 4000   --grpc-port 4001   --mysql-port 4002   --postgres-port 4003',
   'Use off to disable a protocol or 0 to ask the OS for a free port.',
   'Set GREPTIME_USER and GREPTIME_PASSWORD together to require authentication.',
@@ -36,7 +36,7 @@ async function main() {
   });
   const command = positionals.join(' ');
   if (v.version) {
-    console.log('greptime-typescript 0.1.0');
+    console.log('greptime-db 0.1.0');
     return;
   }
   if (v.help || (!command && !v.sql && stdin.isTTY)) {
