@@ -6,7 +6,7 @@
     "type": "git",
     "url": "git+https://github.com/Lakehouse-Typescript/greptime-typescript.git"
   },
-  "homepage": "https://github.com/Lakehouse-Typescript/greptime-typescript",
+  "homepage": "https://github.com/Lakehouse-Typescript/greptime-typescript#readme",
   "bugs": {
     "url": "https://github.com/Lakehouse-Typescript/greptime-typescript/issues"
   },
@@ -50,6 +50,7 @@
     "examples",
     "README.md",
     "FEATURES.md",
+    "GUIDE.md",
     "LICENSE",
     "NOTICE"
   ],
