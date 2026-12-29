@@ -156,11 +156,11 @@ export function httpHandler(db: Greptime, opt: ServerOptions) {
       }
       if (path === '/v1/prometheus/write') {
         const v2 = type.includes('io.prometheus.write.v2.request');
-        const n = await remoteWrite(s, body, v2, signal);
+        const written = await remoteWrite(s, body, v2, signal);
         if (v2) {
-          res.setHeader('X-Prometheus-Remote-Write-Samples-Written', n);
+          res.setHeader('X-Prometheus-Remote-Write-Samples-Written', written.samples);
           res.setHeader('X-Prometheus-Remote-Write-Histograms-Written', 0);
-          res.setHeader('X-Prometheus-Remote-Write-Exemplars-Written', 0);
+          res.setHeader('X-Prometheus-Remote-Write-Exemplars-Written', written.exemplars);
         }
         return send(204);
       }

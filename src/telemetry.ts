@@ -155,7 +155,7 @@ export async function ingestHttp(
       labelNamePreserveMultipleUnderscores: false,
     });
     if (result.rejectedDataPoints) fail('INVALID', result.warnings.join(', ') || 'Invalid metric points');
-    await s.writeSamples(result.samples, signal);
+    await s.writeMetrics(result, signal);
     return isJson
       ? { status: 200, body: {} }
       : { status: 200, body: Buffer.alloc(0), type: 'application/x-protobuf' };

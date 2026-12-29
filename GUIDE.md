@@ -63,6 +63,55 @@ try {
 
 Pass values through `?` or numbered `$1` placeholders. Use `{ signal, maxRows }` for query cancellation and result limits. Embedded PromQL times and durations use milliseconds. Influx writes default to nanoseconds. SQL timestamps use the unit declared by each column. The API returns safe integers as numbers and larger integers as `bigint`. Bind SQL integers outside the JavaScript safe range as `bigint` or decimal strings. Use `db.insert` for large floating-point measurements.
 
+## Follow a metric to a trace
+
+Send OTLP metrics to `/v1/otlp/v1/metrics` as JSON or protobuf, or send
+Prometheus remote write v1 or v2 to `/v1/prometheus/write`. A sample and its
+exemplars commit together. The exemplar keeps its own timestamp and value,
+plus labels such as `trace_id` and `span_id`. An exact retry creates one
+marker. Separate traces at the same millisecond each keep their own marker.
+
+Point a Grafana Prometheus data source at `http://127.0.0.1:4000/v1/prometheus`.
+The [Prometheus exemplar API](https://prometheus.io/docs/prometheus/latest/querying/api/#querying-exemplars)
+accepts GET and form-encoded POST. It matches the series selectors inside the
+panel's PromQL expression, including selectors inside `rate` and aggregations.
+For example, after exporting an OTLP metric named `checkout.latency.seconds`, run
+
+```sh
+curl -fsSG http://127.0.0.1:4000/v1/prometheus/api/v1/query_exemplars \
+  --data-urlencode 'query=checkout_latency_seconds{service_name="checkout"}' \
+  --data-urlencode 'start=1700000000' --data-urlencode 'end=1700000060'
+```
+
+Each result groups `exemplars` by `seriesLabels`. HTTP timestamps use Unix
+seconds and both bounds are inclusive. RFC 3339 bounds work too. Send OTLP
+protobuf traces to `/v1/otlp/v1/traces` with
+`X-Greptime-Pipeline-Name: greptime_trace_v2` in the same database. In an
+embedded session, use Unix milliseconds and bind the returned IDs directly.
+
+```js
+const markers = await db.queryExemplars('checkout_latency_seconds', {
+  start: 1700000000000, end: 1700000060000,
+});
+for (const marker of markers) {
+  const labels = Object.fromEntries(marker.labels.map(({ name, value }) => [name, value]));
+  if (labels.trace_id && labels.span_id) {
+    const result = await db.query(
+      'SELECT span_name, duration_nano FROM opentelemetry_traces WHERE trace_id = ? AND span_id = ?',
+      [labels.trace_id, labels.span_id],
+    );
+    console.log(marker.value, result.rows);
+  }
+}
+```
+
+`db.writeMetrics({ samples, exemplars })` accepts `prometheus-ts/model` values.
+`db.readMetrics(matchers, { start, end })` reads both from one snapshot.
+Remote write v2 acknowledges accepted counts, including replayed inputs.
+Exemplars follow their metric table's retention, compaction, renames, truncation
+and removal. A query examines up to one million indexed entries and returns
+up to 100,000 markers. Use a narrower time range for larger histories.
+
 ## Run a server
 
 ```sh

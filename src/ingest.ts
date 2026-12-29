@@ -19,6 +19,10 @@ export interface Point {
   fields: Record<string, { type: string; value: Value }>;
   ns: bigint;
 }
+// A remote-write series may contain only exemplars. Give it a normal metric schema
+// without inserting a synthetic sample into the SQL or PromQL timeline.
+export const schemaOnly = Symbol('schemaOnly');
+export type IngestPoint = Omit<Point, 'ns'> & SampleMetadata & { ns: bigint | typeof schemaOnly };
 const scales: Record<Precision, bigint> = {
   ns: 1n,
   n: 1n,
@@ -114,7 +118,7 @@ export function* lines(body: string, precision: Precision, now: number): Generat
 }
 export function ingest(
   scope: Scope,
-  points: Iterable<Point & SampleMetadata>,
+  points: Iterable<IngestPoint>,
   options: WriteOptions = {},
   timestampType = 'TimestampNanosecond',
   timestampName = 'greptime_timestamp',
@@ -173,7 +177,7 @@ export function ingest(
     for (const [name, value] of Object.entries(point.tags)) add(name, 'String', value, true);
     for (const [name, f] of Object.entries(point.fields)) add(name, f.type, f.value, false);
     if (point.time && point.time.name !== t.time) fail('INVALID', 'Conflicting time index');
-    if (!t.id && !rows.length) {
+    if (!t.id && !rows.length && !t.columns.some((column) => column.name === t.time)) {
       const time = { name: t.time, type: point.time?.type ?? timestampType, nullable: false };
       if (point.time?.first) t.columns.unshift(time);
       else t.columns.push(time);
@@ -182,6 +186,7 @@ export function ingest(
         t.columns.sort((a, b) => (order.get(a.name) ?? Infinity) - (order.get(b.name) ?? Infinity));
       }
     }
+    if (point.ns === schemaOnly) continue;
     row[t.time] = small(floorDiv(point.ns, units[timeType(t)]));
     rows.push(row);
   }

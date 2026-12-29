@@ -6,6 +6,7 @@ import {
   matchesLabels,
   matchesLabelValue,
   normalizeLabels,
+  type Exemplar,
   type FloatSample,
   type LabelMatcher,
   type Sample,
@@ -16,7 +17,7 @@ import type { Queryable, TimeRange } from 'prometheus-ts/storage';
 import { Cursor, fail, find, render, split, type Token } from './sql.js';
 import { duration, millis, timeType, type QueryResult, type Row, type Table } from './types.js';
 import type { Scope } from './query.js';
-import { ingest, type Point } from './ingest.js';
+import { ingest, schemaOnly, type IngestPoint } from './ingest.js';
 import { staleSample } from './storage.js';
 
 export interface InstantQuery {
@@ -42,8 +43,8 @@ export function parseStep(v: string) {
   if (!Number.isSafeInteger(n) || n <= 0) fail('INVALID', 'Expected a positive step in whole milliseconds');
   return n;
 }
-export function writeSamples(scope: Scope, samples: readonly Sample[]) {
-  const points: Point[] = samples.map((s) => {
+export function writeSamples(scope: Scope, samples: readonly Sample[], exemplars: readonly Exemplar[] = []) {
+  const points: IngestPoint[] = samples.map((s) => {
     if (!('value' in s)) fail('UNSUPPORTED', 'Expected float samples');
     const { __name__: table, ...tags } = labelsToObject(s.labels);
     if (!table) fail('INVALID', 'Missing metric name');
@@ -56,6 +57,25 @@ export function writeSamples(scope: Scope, samples: readonly Sample[]) {
       ns: BigInt(s.timestamp) * 1000000n,
     };
   });
+  if (exemplars.length) {
+    const series = new Map<string, Set<string>>();
+    for (const { seriesLabels } of exemplars) {
+      scope.signal?.throwIfAborted();
+      const table = getLabel(seriesLabels, '__name__') || fail('INVALID', 'Missing exemplar metric name');
+      const tags = series.get(table) ?? new Set<string>();
+      for (const { name } of seriesLabels) if (name !== '__name__') tags.add(name);
+      series.set(table, tags);
+    }
+    for (const [table, tags] of series) {
+      points.push({
+        table,
+        tags: Object.fromEntries([...tags].map((name) => [name, null])),
+        order: ['greptime_timestamp', 'greptime_value', ...[...tags].sort()],
+        fields: { greptime_value: { type: 'Float64', value: null } },
+        ns: schemaOnly,
+      });
+    }
+  }
   return ingest(scope, points, {}, 'TimestampMillisecond');
 }
 function lowerBound(samples: readonly Sample[], timestamp: number) {

@@ -34,13 +34,13 @@ The column types include signed and unsigned integers, floating point, decimal, 
 | --- | --- |
 | `/v1/sql` | GET or form-encoded POST. The `sql` field accepts scripts. Select a database with `db` or `X-Greptime-DB-Name`. |
 | `/v1/influxdb/write`, `/v1/influxdb/api/v2/write` | POST line protocol. Supports tag and field escaping, quoted strings, booleans, signed and unsigned integers, floats, database selection, precision, automatic tables and column evolution. |
-| `/v1/prometheus/write`, `/v1/prometheus/read` | Snappy protobuf float samples, v1 and v2 writes, sample-based reads, stale markers, NaN and infinities |
-| `/v1/prometheus/api/v1/` | `query`, `query_range`, `series`, `labels`, and `label/{name}/values` |
+| `/v1/prometheus/write`, `/v1/prometheus/read` | Snappy protobuf float samples and exemplars, v1 and v2 writes, sample-based reads, stale markers, NaN and infinities |
+| `/v1/prometheus/api/v1/` | `query`, `query_range`, [`query_exemplars`](GUIDE.md#follow-a-metric-to-a-trace), `series`, `labels`, and `label/{name}/values` |
 | `/v1/promql` | PromQL range queries returned in SQL result formats |
 | `/v1/opentsdb/api/put` | JSON points or arrays |
 | `/v1/ingest` | `table` and `pipeline_name=greptime_identity` for JSON objects, arrays, JSON lines, and text |
 | `/v1/loki/api/v1/push` | JSON streams with optional structured metadata |
-| `/v1/otlp/v1/metrics` | Protobuf and JSON metrics translated to Prometheus float series |
+| `/v1/otlp/v1/metrics` | Protobuf and JSON metrics translated to Prometheus float series with durable trace and span exemplars |
 | `/v1/otlp/v1/logs` | Protobuf logs with service, scope, IDs, timestamps, severity, body, and attributes |
 | `/v1/otlp/v1/traces` | Protobuf spans. Set `X-Greptime-Pipeline-Name` to `greptime_trace_v2` for grouped attributes or `greptime_trace_v1` for flattened attributes. |
 | `/health`, `/status`, `/metrics` | Health, implementation information, and HTTP counters |

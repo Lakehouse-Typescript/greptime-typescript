@@ -113,6 +113,7 @@ export class Storage {
           "INSERT OR IGNORE INTO namespaces(name) VALUES ('public'),('greptime_private'),('information_schema');" +
           'CREATE TABLE IF NOT EXISTS relations(id INTEGER PRIMARY KEY AUTOINCREMENT, namespace TEXT REFERENCES namespaces ON DELETE CASCADE, name TEXT, spec TEXT NOT NULL, UNIQUE(namespace,name));' +
           'CREATE TABLE IF NOT EXISTS points(id INTEGER PRIMARY KEY, rel INTEGER REFERENCES relations ON DELETE CASCADE, series TEXT, ts INTEGER NOT NULL, data BLOB NOT NULL, UNIQUE(rel,series,ts));' +
+          'CREATE TABLE IF NOT EXISTS exemplars(rel INTEGER REFERENCES relations ON DELETE CASCADE, ts INTEGER, series TEXT, labels TEXT, value TEXT, PRIMARY KEY(rel,ts,series,labels,value)) WITHOUT ROWID;' +
           'CREATE INDEX IF NOT EXISTS timeline ON points(rel,ts); PRAGMA user_version=1;COMMIT;',
       );
     } catch (e) {
@@ -185,12 +186,12 @@ export class Storage {
           .run(t.database, t.name, spec).lastInsertRowid,
       );
   }
-  cutoff(t: Table, now: number) {
+  cutoff(t: Table, now: number, type?: string) {
     const ttl = t.options.ttl ?? this.requireSchema(t.database).ttl;
     if (!ttl || ttl === 'forever') return -(1n << 63n);
     const boundary = BigInt(now) * 1000000n - (ttl === 'instant' ? 0n : duration(ttl));
     // Round toward the first representable instant inside the retention window.
-    const limit = -floorDiv(-boundary, units[timeType(t)]);
+    const limit = -floorDiv(-boundary, units[type ?? timeType(t)]);
     return limit < -(1n << 63n) ? -(1n << 63n) : limit;
   }
   *scan(
@@ -213,6 +214,9 @@ export class Storage {
     }
   }
   compact(t: Table, now: number) {
+    this.db
+      .prepare('DELETE FROM exemplars WHERE rel=? AND ts<?')
+      .run(t.id, this.cutoff(t, now, 'TimestampMillisecond'));
     return Number(
       this.db.prepare('DELETE FROM points WHERE rel=? AND ts<?').run(t.id, this.cutoff(t, now)).changes,
     );

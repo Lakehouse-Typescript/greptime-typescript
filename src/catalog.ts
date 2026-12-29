@@ -252,6 +252,7 @@ export function ddl(store: Storage, database: string, c: Cursor, now: number): Q
     if (action === 'TRUNCATE') {
       c.finish();
       store.db.prepare('DELETE FROM points WHERE rel=?').run(old.id);
+      store.db.prepare('DELETE FROM exemplars WHERE rel=?').run(old.id);
     } else if (action === 'ALTER') alter(store, old, c, now);
     else fail('UNSUPPORTED', 'Unknown action ' + action);
   }

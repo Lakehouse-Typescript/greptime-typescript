@@ -1,16 +1,26 @@
 #!/usr/bin/env node
+import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
 import { stdin, stdout } from 'node:process';
 import { Greptime } from './database.js';
 import { serializeResults } from './output.js';
 
 const help = [
-  'greptime-db query --sql "SELECT 1" [--data-home DIR] [--db public] [--format table]',
-  'greptime-db standalone start [--data-home DIR] [--host 127.0.0.1]',
+  'Usage:',
+  '  greptime-db query [--sql SQL] [--data-home DIR] [--db public] [--format table]',
+  '  greptime-db standalone start [--data-home DIR] [--host 127.0.0.1]',
+  '',
+  'Listener ports:',
   '  --http-port 4000   --grpc-port 4001   --mysql-port 4002   --postgres-port 4003',
   'Use off to disable a protocol or 0 to ask the OS for a free port.',
   'Set GREPTIME_USER and GREPTIME_PASSWORD together to require authentication.',
   'The query command also reads a SQL script from standard input.',
+  '',
+  '  -h, --help     Show this help',
+  '  -V, --version  Print the package version',
+  '',
+  'Example:',
+  '  greptime-db query --sql "SELECT 1" --format json',
 ].join('\n');
 function port(v: string) {
   if (v === 'off') return false;
@@ -36,7 +46,8 @@ async function main() {
   });
   const command = positionals.join(' ');
   if (v.version) {
-    console.log('greptime-db 0.1.0');
+    const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
+    console.log(`greptime-db ${version}`);
     return;
   }
   if (v.help || (!command && !v.sql && stdin.isTTY)) {
@@ -90,6 +101,9 @@ async function main() {
   }
 }
 main().catch((e) => {
+  if (e instanceof Error && 'code' in e && e.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION') {
+    e.message = e.message.split('. To specify a positional argument')[0] + '\nRun greptime-db --help for usage.';
+  }
   console.error(e instanceof Error ? e.message : String(e));
   process.exitCode = 1;
 });

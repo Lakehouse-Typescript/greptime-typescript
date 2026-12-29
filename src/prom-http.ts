@@ -1,4 +1,9 @@
-import { labelsFingerprint, labelsToObject, type TimeSeries } from 'prometheus-ts/model';
+import {
+  formatPrometheusFloat,
+  labelsFingerprint,
+  labelsToObject,
+  type TimeSeries,
+} from 'prometheus-ts/model';
 import {
   decodeRemoteReadRequest,
   decodeRemoteWriteV1Request,
@@ -27,6 +32,26 @@ export async function prometheus(s: Session, route: string, params: URLSearchPar
     const opts = route === 'query' ? { time, signal } : requestedRange(params, signal);
     return promJson(await s.promql(required(params, 'query'), opts), time);
   }
+  if (route === 'query_exemplars') {
+    const entries = await s.queryExemplars(required(params, 'query'), {
+      start: params.has('start') ? parseTime(required(params, 'start')) : undefined,
+      end: params.has('end') ? parseTime(required(params, 'end')) : undefined,
+      signal,
+    });
+    type Marker = { labels: Record<string, string>; value: string; timestamp: number };
+    const groups = new Map<string, { seriesLabels: Record<string, string>; exemplars: Marker[] }>();
+    for (const entry of entries) {
+      const key = labelsFingerprint(entry.seriesLabels);
+      const group = groups.get(key) ?? { seriesLabels: labelsToObject(entry.seriesLabels), exemplars: [] };
+      group.exemplars.push({
+        labels: labelsToObject(entry.labels),
+        value: formatPrometheusFloat(entry.value),
+        timestamp: entry.timestamp / 1000,
+      });
+      groups.set(key, group);
+    }
+    return { status: 'success', data: [...groups.values()] };
+  }
   const filters = params.getAll('match[]');
   if (!filters.length && route === 'series') fail('INVALID', 'Expected match[]');
   const range = {
@@ -50,19 +75,23 @@ export async function prometheus(s: Session, route: string, params: URLSearchPar
   return { status: 'success', data };
 }
 export async function remoteWrite(s: Session, body: Buffer, v2: boolean, signal: AbortSignal) {
-  const decoded = v2 ? decodeRemoteWriteV2(body, 'stateless') : decodeRemoteWriteV1Request(body);
+  // Base v2 permits exemplar-only series and optional metric metadata.
+  const decoded = v2 ? decodeRemoteWriteV2(body, 'none') : decodeRemoteWriteV1Request(body);
   if ('histograms' in decoded && decoded.histograms.length) fail('UNSUPPORTED', 'Expected float samples');
-  if (decoded.exemplars.length) fail('UNSUPPORTED', 'Exemplars require a dedicated store');
-  return s.writeSamples(decoded.samples, signal);
+  return s.writeMetrics(decoded, signal);
 }
 export async function remoteRead(s: Session, body: Buffer, signal: AbortSignal) {
   const request = decodeRemoteReadRequest(body);
   if (selectRemoteReadResponseType(request) !== 'samples')
     fail('UNSUPPORTED', 'Expected the samples response type');
-  const results: TimeSeries[][] = [];
-  for (const q of request.queries) results.push([...(await s.series(q.matchers, q, signal))]);
+  const results: Awaited<ReturnType<Session['readMetrics']>>[] = [];
+  for (const q of request.queries) results.push(await s.readMetrics(q.matchers, q, signal));
   // The synchronous samples encoder only consumes these two TSDB operations, in query order.
-  const adapter = { selectRawRange: () => results.shift()!, selectExemplars: () => [] };
+  let index = 0;
+  const adapter = {
+    selectRawRange: () => results[index].series,
+    selectExemplars: () => results[index++].exemplars,
+  };
   return encodeRemoteReadSamplesBody(
     adapter as unknown as Parameters<typeof encodeRemoteReadSamplesBody>[0],
     request.queries,

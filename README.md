@@ -1,6 +1,6 @@
-# greptime-db — Embedded time-series SQL and PromQL
+# greptime-db
 
-Store metrics, logs and traces in a local Node.js database. Query them in process with SQL or PromQL, or connect clients over HTTP, gRPC, MySQL or PostgreSQL.
+Query time-series data with SQL or PromQL in Node.js. Keep metrics, logs and traces in an embedded database or serve them over HTTP, gRPC, MySQL or PostgreSQL.
 
 `greptime-db` is an independent TypeScript implementation of selected GreptimeDB interfaces.
 
@@ -8,7 +8,7 @@ Node.js 22.19+ · [Quick start](#quick-start) · [Features](https://github.com/L
 
 ## Quick start
 
-Run the [embedded SQL example](examples/embedded.mjs) from the repository root.
+Two CPU readings are ten seconds apart. To estimate usage halfway between them, run the [embedded SQL example](examples/embedded.mjs) from the repository root.
 
 ```sh
 npm ci
@@ -16,7 +16,7 @@ npm run build
 node examples/embedded.mjs
 ```
 
-The example writes CPU readings of 20 and 50 ten seconds apart. The query uses `FILL LINEAR` to estimate the value at five seconds. Look for `35` in the middle row.
+The `usage` column reads `20`, `35`, `50`. The query uses `FILL LINEAR` to interpolate the middle value. Try `FILL PREV` to carry the first reading of `20` forward into the middle row.
 
 ## Guides
 

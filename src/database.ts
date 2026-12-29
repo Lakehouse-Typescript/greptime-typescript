@@ -1,4 +1,5 @@
 import { ddl, metadata } from './catalog.js';
+import { selectExemplars, writeMetrics, type ExemplarQuery, type MetricBatch } from './exemplars.js';
 import { ingest, lines, type Point, type WriteOptions } from './ingest.js';
 import {
   evaluate,
@@ -243,6 +244,23 @@ export class Session implements AsyncDisposable {
   }
   async writeSamples(samples: readonly Sample[], signal?: AbortSignal) {
     return this.access(true, (s) => writeSamples(s, samples), signal);
+  }
+  async writeMetrics(batch: MetricBatch, signal?: AbortSignal) {
+    return this.access(true, (s) => writeMetrics(s, batch), signal);
+  }
+  async queryExemplars(query: string, options: ExemplarQuery = {}) {
+    return this.access(false, (s) => selectExemplars(s, query, options), options.signal);
+  }
+  /** Read samples and exemplars from one snapshot for a Prometheus remote-read selector. */
+  async readMetrics(matchers: readonly LabelMatcher[], range: TimeRange, signal?: AbortSignal) {
+    return this.access(
+      false,
+      async (s) => ({
+        series: metrics(s).selectSeries(matchers, range),
+        exemplars: await selectExemplars(s, matchers, range),
+      }),
+      signal,
+    );
   }
   async promql(query: string, options: PromQuery = {}) {
     return this.access(false, (s) => evaluate(s, query, options), options.signal);
