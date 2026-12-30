@@ -112,6 +112,19 @@ Exemplars follow their metric table's retention, compaction, renames, truncation
 and removal. A query examines up to one million indexed entries and returns
 up to 100,000 markers. Use a narrower time range for larger histories.
 
+### Query individual trace attributes
+
+Send protobuf spans with `X-Greptime-Pipeline-Name: greptime_trace_v1` and a dedicated table header such as `X-Greptime-Trace-Table-Name: fare_spans`. This layout gives each attribute its own SQL column. Use `greptime_trace_v2` for grouped JSON attributes.
+
+```js
+const result = await db.query(
+  'SELECT trace_id, timestamp, "span_attributes.request_id" FROM fare_spans WHERE "span_attributes.request_id" = ?',
+  [9007199254740993n],
+);
+```
+
+The flat layout uses the OTLP field type across span, scope and resource attributes. Integer attributes create `Int64` columns across the full signed range. Double attributes create `Float64` columns even when the first value is a whole number. Existing JSON columns for wide integers continue to accept integer attributes.
+
 ## Run a server
 
 ```sh

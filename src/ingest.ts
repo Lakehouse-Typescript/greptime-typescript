@@ -11,6 +11,9 @@ export interface WriteOptions {
   appendMode?: boolean;
   ttl?: string;
 }
+// A previous flat OTLP schema stored large integer attributes as JSON scalars.
+// Continue appending to those columns while choosing Int64 for new tables.
+export const legacyJson = Symbol('legacyJson');
 export interface Point {
   table: string;
   order?: string[];
@@ -125,7 +128,18 @@ export function ingest(
 ) {
   const { database, store, now, signal } = scope;
   store.requireSchema(database, true);
-  const batches = new Map<string, { t: Table; rows: Row[]; changed: boolean; rekey: boolean }>();
+  const batches = new Map<
+    string,
+    {
+      t: Table;
+      rows: Row[];
+      changed: boolean;
+      rekey: boolean;
+      columns: Map<string, string>;
+      tags: Set<string>;
+      unit?: bigint;
+    }
+  >();
   for (const point of points) {
     signal?.throwIfAborted();
     if (!point.table) fail('INVALID', 'Expected a table name');
@@ -147,27 +161,37 @@ export function ingest(
         options: opts,
       };
       if (t.view) fail('INVALID', 'Cannot ingest into a view');
-      batch = { t, rows: [], changed: !existing, rekey: false };
+      batch = {
+        t,
+        rows: [],
+        changed: !existing,
+        rekey: false,
+        columns: new Map(t.columns.map(({ name, type }) => [name, type])),
+        tags: new Set(t.keys),
+      };
       batches.set(point.table, batch);
     }
-    const { t, rows } = batch;
+    const { t, rows, columns, tags } = batch;
     const row: Row & SampleMetadata = Object.create(null);
     if (point[staleSample]) row[staleSample] = true;
-    function add(name: string, type: string, value: Value, tag: boolean) {
+    function add(name: string, type: string, value: Value, tag: boolean, allowJson = false) {
       if (!name || name === t.time || Object.hasOwn(row, name))
         fail('INVALID', 'Invalid or duplicate column ' + name);
-      const column = t.columns.find((c) => c.name === name);
+      const column = columns.get(name);
       if (column) {
-        if (t.keys.includes(name) !== tag) fail('INVALID', 'Tag and field conflict for ' + name);
+        if (tags.has(name) !== tag) fail('INVALID', 'Tag and field conflict for ' + name);
         if (
-          column.type !== type &&
-          !(/^(?:U?Int|Float|Decimal)/.test(type) && /^(?:U?Int|Float|Decimal)/.test(column.type))
+          column !== type &&
+          !(allowJson && t.id && column === 'Json') &&
+          !(/^(?:U?Int|Float|Decimal)/.test(type) && /^(?:U?Int|Float|Decimal)/.test(column))
         )
           fail('INVALID', 'Field type conflict for ' + name);
       } else {
         t.columns.push({ name, type, nullable: true });
+        columns.set(name, type);
         if (tag) {
           t.keys.push(name);
+          tags.add(name);
           if (t.id) batch!.rekey = true;
         }
         batch!.changed = true;
@@ -175,7 +199,7 @@ export function ingest(
       row[name] = value;
     }
     for (const [name, value] of Object.entries(point.tags)) add(name, 'String', value, true);
-    for (const [name, f] of Object.entries(point.fields)) add(name, f.type, f.value, false);
+    for (const [name, f] of Object.entries(point.fields)) add(name, f.type, f.value, false, legacyJson in f);
     if (point.time && point.time.name !== t.time) fail('INVALID', 'Conflicting time index');
     if (!t.id && !rows.length && !t.columns.some((column) => column.name === t.time)) {
       const time = { name: t.time, type: point.time?.type ?? timestampType, nullable: false };
@@ -187,7 +211,8 @@ export function ingest(
       }
     }
     if (point.ns === schemaOnly) continue;
-    row[t.time] = small(floorDiv(point.ns, units[timeType(t)]));
+    batch.unit ??= units[timeType(t)];
+    row[t.time] = small(floorDiv(point.ns, batch.unit));
     rows.push(row);
   }
   let count = 0;

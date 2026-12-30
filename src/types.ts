@@ -244,10 +244,18 @@ export function coerce(type: string, v: unknown): Value {
     if (!Number.isFinite(n) || String(v).trim() === '') fail('INVALID', 'Invalid ' + type + ' value ' + v);
     return n;
   }
-  if (
-    (units[type] && (typeof v === 'number' || typeof v === 'bigint' || /^[+-]?\d+$/.test(String(v)))) ||
-    /^U?Int/.test(type)
-  ) {
+  // Native OTLP IDs and timestamp ticks already have exact integer representations.
+  if (type === 'Int64' || units[type]) {
+    if (typeof v === 'bigint') {
+      if (BigInt.asIntN(64, v) !== v) fail('INVALID', 'Value outside ' + type + ' range');
+      return small(v);
+    }
+    if (typeof v === 'number') {
+      if (!Number.isSafeInteger(v)) fail('INVALID', 'Use bigint or a string for exact integers');
+      return v === 0 ? 0 : v;
+    }
+  }
+  if ((units[type] && /^[+-]?\d+$/.test(String(v))) || /^U?Int/.test(type)) {
     if (typeof v === 'number' && !Number.isSafeInteger(v))
       fail('INVALID', 'Use bigint or a string for exact integers');
     if (!/^[+-]?\d+$/.test(String(v))) fail('INVALID', 'Invalid integer ' + v);

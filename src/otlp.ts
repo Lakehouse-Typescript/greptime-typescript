@@ -1,7 +1,7 @@
 import protobuf from 'protobufjs';
 import { fail } from './sql.js';
 import { json, small, type Value } from './types.js';
-import type { Point } from './ingest.js';
+import { legacyJson, type Point } from './ingest.js';
 
 // OTLP wraps both signals in the same resource and instrumentation-scope envelopes.
 const schema = protobuf.parse(
@@ -89,6 +89,24 @@ function unpack(v?: AnyValue): Value {
 }
 const str = (value: string | null) => ({ type: 'String', value });
 const doc = (value: Value) => ({ type: 'Json', value });
+function integerField(value: string) {
+  return { type: 'Int64', value: small(BigInt(value)), [legacyJson]: true };
+}
+// The wire member determines the SQL type, including integral doubles and wide int64s.
+function flattened(prefix: string, attrs: Attribute[] = []): Point['fields'] {
+  const fields: Point['fields'] = {};
+  for (const { key, value } of attrs) {
+    if (prefix === 'resource_attributes' && key === 'service.name') continue;
+    const name = prefix + '.' + key;
+    if (value?.integer !== undefined) fields[name] = integerField(value.integer);
+    else if (value?.number !== undefined) fields[name] = { type: 'Float64', value: value.number };
+    else if (value?.flag !== undefined) fields[name] = { type: 'Boolean', value: value.flag };
+    else if (value?.text !== undefined) fields[name] = str(value.text);
+    else if (value?.binary !== undefined) fields[name] = str(Buffer.from(value.binary).toString('base64'));
+    else fields[name] = doc(unpack(value));
+  }
+  return fields;
+}
 const timestamp = (value: string | null) => ({ type: 'TimestampNanosecond', value });
 const id = (b: Uint8Array) => (b.length ? Buffer.from(b).toString('hex') : null);
 const time = { name: 'timestamp', type: 'TimestampNanosecond', first: true };
@@ -96,12 +114,15 @@ const kinds = ['UNSPECIFIED', 'INTERNAL', 'SERVER', 'CLIENT', 'PRODUCER', 'CONSU
 export function* otlp(body: Buffer, table: string, traces: boolean, pipeline?: string): Generator<Point> {
   if (traces && pipeline !== 'greptime_trace_v2' && pipeline !== 'greptime_trace_v1')
     fail('INVALID', 'Set X-Greptime-Pipeline-Name to greptime_trace_v2 or greptime_trace_v1');
+  const flat = traces && pipeline === 'greptime_trace_v1';
   for (const resource of decode<Export>('Export', body).resources) {
     const attrs = attributes(resource.resource?.attributes);
     const service = attrs['service.name'] == null ? null : String(attrs['service.name']);
+    const resourceFields = flat ? flattened('resource_attributes', resource.resource?.attributes) : undefined;
     for (const group of resource.scopes) {
       const scope = group.scope,
         scopeAttrs = attributes(scope?.attributes);
+      const scopeFields = flat ? flattened('scope_attributes', scope?.attributes) : undefined;
       for (const bytes of group.records) {
         if (!traces) {
           const log = decode<Log>('Log', bytes),
@@ -156,27 +177,12 @@ export function* otlp(body: Buffer, table: string, traces: boolean, pipeline?: s
           scope_name: str(scope?.name ?? ''),
           scope_version: str(scope?.version ?? ''),
         };
-        for (const [name, values] of Object.entries({
-          span_attributes: attributes(span.attributes),
-          scope_attributes: scopeAttrs,
-          resource_attributes: attrs,
-        })) {
-          if (pipeline === 'greptime_trace_v2') fields[name] = doc(values);
-          else
-            for (const [k, v] of Object.entries(values)) {
-              if (name === 'resource_attributes' && k === 'service.name') continue;
-              const type =
-                typeof v === 'string'
-                  ? 'String'
-                  : typeof v === 'boolean'
-                    ? 'Boolean'
-                    : typeof v === 'number'
-                      ? Number.isInteger(v)
-                        ? 'Int64'
-                        : 'Float64'
-                      : 'Json';
-              fields[name + '.' + k] = { type, value: v };
-            }
+        if (flat) {
+          Object.assign(fields, flattened('span_attributes', span.attributes), scopeFields, resourceFields);
+        } else {
+          fields.span_attributes = doc(attributes(span.attributes));
+          fields.scope_attributes = doc(scopeAttrs);
+          fields.resource_attributes = doc(attrs);
         }
         fields.span_events = doc(
           span.events.map((e) => ({
