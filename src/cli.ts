@@ -5,10 +5,16 @@ import { stdin, stdout } from 'node:process';
 import { Greptime } from './database.js';
 import { serializeResults } from './output.js';
 
+const invokedName = process.argv[1]?.split(/[\\/]/).pop();
+const cliName =
+  invokedName === 'greptime-ts' || invokedName === 'greptime-typescript'
+    ? invokedName
+    : 'greptime-db';
+
 const help = [
   'Usage:',
-  '  greptime-db query [--sql SQL] [--data-home DIR] [--db public] [--format table]',
-  '  greptime-db standalone start [--data-home DIR] [--host 127.0.0.1]',
+  `  ${cliName} query [--sql SQL] [--data-home DIR] [--db public] [--format table]`,
+  `  ${cliName} standalone start [--data-home DIR] [--host 127.0.0.1]`,
   '',
   'Listener ports:',
   '  --http-port 4000   --grpc-port 4001   --mysql-port 4002   --postgres-port 4003',
@@ -20,7 +26,7 @@ const help = [
   '  -V, --version  Print the package version',
   '',
   'Example:',
-  '  greptime-db query --sql "SELECT 1" --format json',
+  `  ${cliName} query --sql "SELECT 1" --format json`,
 ].join('\n');
 function port(v: string) {
   if (v === 'off') return false;
@@ -102,7 +108,7 @@ async function main() {
 }
 main().catch((e) => {
   if (e instanceof Error && 'code' in e && e.code === 'ERR_PARSE_ARGS_UNKNOWN_OPTION') {
-    e.message = e.message.split('. To specify a positional argument')[0] + '\nRun greptime-db --help for usage.';
+    e.message = e.message.split('. To specify a positional argument')[0] + `\nRun ${cliName} --help for usage.`;
   }
   console.error(e instanceof Error ? e.message : String(e));
   process.exitCode = 1;

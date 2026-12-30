@@ -4,7 +4,7 @@ Query time-series data with SQL or PromQL in Node.js. Keep metrics, logs and tra
 
 `greptime-db` is an independent TypeScript implementation of selected GreptimeDB interfaces.
 
-Node.js 22.19+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/greptime-db/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/greptime-db/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE) · [Notice](NOTICE)
+Node.js 22.19+ · [Quick start](#quick-start) · [CLI](#command-line) · [Features](https://github.com/Lakehouse-Typescript/greptime-db/blob/main/FEATURES.md) · [Guide](https://github.com/Lakehouse-Typescript/greptime-db/blob/main/GUIDE.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE) · [Notice](NOTICE)
 
 ## Quick start
 
@@ -17,6 +17,12 @@ node examples/embedded.mjs
 ```
 
 The `usage` column reads `20`, `35`, `50`. The query uses `FILL LINEAR` to interpolate the middle value. Try `FILL PREV` to carry the first reading of `20` forward into the middle row.
+
+## Command line
+
+After `npm run build`, use `node dist/cli.js --help` for options or `node dist/cli.js --version` to check the version. The installed command is `greptime-db`.
+
+Try `node dist/cli.js query --sql "SELECT 35 AS midpoint" --format json` to check the JSON result shape. The [traced search example](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs/blob/main/docs/guides/traced-search.md) uses Greptime to inspect timing data.
 
 ## Guides
 
