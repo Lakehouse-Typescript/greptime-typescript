@@ -1,4 +1,4 @@
-export { Greptime, Session, type OpenOptions } from './database.js';
+export { Greptime, Session, type OpenOptions, type PreparedStatement } from './database.js';
 export { GreptimeError, type ErrorCode, type Parameter } from './sql.js';
 export type { QueryResult, QueryOptions, ResultColumn, Row, Value, InputRow, TableName } from './types.js';
 export type { WriteOptions, Precision, Point } from './ingest.js';

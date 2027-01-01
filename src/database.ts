@@ -28,6 +28,10 @@ import {
 import type { LabelMatcher, Sample } from 'prometheus-ts/model';
 import type { TimeRange } from 'prometheus-ts/storage';
 
+export interface PreparedStatement<T extends object = Row> {
+  query: (params?: readonly Parameter[], options?: QueryOptions) => Promise<QueryResult<T>>;
+}
+
 export interface OpenOptions {
   path?: string;
   database?: string;
@@ -214,7 +218,7 @@ export class Session implements AsyncDisposable {
   async exec(sql: string, params: readonly Parameter[] = [], options: QueryOptions = {}) {
     return (await this.run(sql, params, options)).at(-1) ?? affected();
   }
-  prepare<T extends object = Row>(sql: string) {
+  prepare<T extends object = Row>(sql: string): PreparedStatement<T> {
     this.open();
     return {
       query: (params: readonly Parameter[] = [], options?: QueryOptions) =>
