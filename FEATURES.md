@@ -15,7 +15,7 @@ Each table has one non-null timestamp column declared with `TIME INDEX`. Optiona
 
 Use `WITH (merge_mode='last_non_null', ttl='7d')` after the table definition. Embedded tests can supply `Greptime.open({ clock: () => nowMs })` for deterministic retention and write defaults.
 
-A directory contains an SQLite database with a transactional catalog, serialized row values, series keys, and a timestamp index. Disk databases use write-ahead logging. Each SQL statement and each ingestion batch commits independently. A failed batch rolls back its schema changes and its writes together. Sessions on one handle serialize work to keep a stable read snapshot. For concurrent clients, share the database through one server.
+A directory contains an SQLite database with a transactional catalog, serialized row values, series keys, and a timestamp index. Disk databases use write-ahead logging. Each SQL statement and each ingestion batch commits independently. A rollback restores both the previous schema and the previous rows. Sessions on one handle serialize work to keep a stable read snapshot. For concurrent clients, share the database through one server.
 
 ## SQL
 
