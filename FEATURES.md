@@ -1,6 +1,10 @@
 # Features and scope
 
-[Quick start](README.md) · [GreptimeDB SQL](https://docs.greptime.com/reference/sql/) · [HTTP protocol](https://docs.greptime.com/user-guide/protocols/http/) · [Range queries](https://docs.greptime.com/reference/sql/range/)
+[Project overview](README.md) · [Quick start](README.md#quick-start) · [CLI](README.md#command-line) · [Guide](GUIDE.md)
+
+[Storage and row identity](#storage-and-row-identity) · [SQL](#sql) · [Network interfaces](#network-interfaces) · [Compatibility boundary](#compatibility-boundary)
+
+[GreptimeDB SQL](https://docs.greptime.com/reference/sql/) · [HTTP protocol](https://docs.greptime.com/user-guide/protocols/http/) · [Range queries](https://docs.greptime.com/reference/sql/range/)
 
 ## Storage and row identity
 

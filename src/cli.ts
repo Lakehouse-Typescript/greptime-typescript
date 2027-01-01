@@ -23,7 +23,7 @@ const help = [
   'The query command also reads a SQL script from standard input.',
   '',
   '  -h, --help     Show this help',
-  '  -V, --version  Print the package version',
+  '  -V, --version  Print the installed version',
   '',
   'Example:',
   `  ${cliName} query --sql "SELECT 1" --format json`,

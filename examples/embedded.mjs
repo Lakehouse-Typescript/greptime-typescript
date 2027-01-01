@@ -1,3 +1,5 @@
+// Run `npm run demo` from the repository root.
+
 import { Greptime } from 'greptime-db';
 
 const db = await Greptime.open();

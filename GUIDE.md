@@ -1,6 +1,8 @@
 # Greptime SQL and server workflows
 
-[Project overview and quick start](README.md)
+[Project overview](README.md) · [Quick start](README.md#quick-start) · [CLI](README.md#command-line) · [Features](FEATURES.md)
+
+[Query in process](#query-in-process) · [Follow a metric to a trace](#follow-a-metric-to-a-trace) · [Run a server](#run-a-server) · [Development](#development)
 
 This independent implementation targets [GreptimeDB 1.3.3](https://github.com/GreptimeTeam/greptimedb/releases/tag/v1.3.3) for local analytics, development, and integration tests. It uses TypeScript DataFusion for analytical SQL, Prometheus TypeScript for PromQL, and Node's built-in SQLite engine for local storage.
 
