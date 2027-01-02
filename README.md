@@ -1,4 +1,4 @@
-# greptime-db
+# greptime-db - Query time series with SQL and PromQL in Node.js
 
 Query time-series data with SQL or PromQL in Node.js. Keep metrics, logs and traces in an embedded database or serve them over HTTP, gRPC, MySQL or PostgreSQL.
 
