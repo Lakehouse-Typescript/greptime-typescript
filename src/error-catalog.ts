@@ -1,1 +1,1 @@
-export { GreptimeError, type ErrorCode } from './sql.js';
+export { GreptimeError, type ErrorCode, isGreptimeError } from './sql.js';

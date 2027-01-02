@@ -185,3 +185,12 @@ export function sqlLike(s: string, pattern: string): boolean {
     .replaceAll('_', '.');
   return new RegExp('^' + regex + '$', 'su').test(s);
 }
+
+export function isGreptimeError<Value extends GreptimeError['code']>(
+  error: unknown, code: Value, ...others: Value[]
+): error is GreptimeError & { readonly code: Value };
+export function isGreptimeError(error: unknown, ...codes: GreptimeError['code'][]): error is GreptimeError;
+export function isGreptimeError(error: unknown, ...codes: GreptimeError['code'][]): error is GreptimeError {
+  return error instanceof GreptimeError &&
+    (codes.length === 0 || codes.includes(error.code));
+}
